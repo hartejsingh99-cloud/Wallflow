@@ -77,19 +77,34 @@ public final class SystemDesktopSetter: DesktopSetting {
         }
     }
 
+    private func spaceGroups() -> [[String: Any]]? {
+        guard let api else { return nil }
+        return api.copySpaces(api.connection())?.takeRetainedValue() as? [[String: Any]]
+    }
+
+    private static func displayUUIDs(_ displays: [DisplayInfo]) -> [CGDirectDisplayID: String] {
+        var uuids: [CGDirectDisplayID: String] = [:]
+        for d in displays {
+            if let uuid = CGDisplayCreateUUIDFromDisplayID(d.id)?.takeRetainedValue() {
+                uuids[d.id] = CFUUIDCreateString(nil, uuid) as String
+            }
+        }
+        return uuids
+    }
+
     public func targets() -> [DesktopTarget] {
         let displays = Self.displays()
         var spaces: [SpaceRef] = []
-        if let api, let groups = api.copySpaces(api.connection())?.takeRetainedValue() as? [[String: Any]] {
-            var uuids: [CGDirectDisplayID: String] = [:]
-            for d in displays {
-                if let uuid = CGDisplayCreateUUIDFromDisplayID(d.id)?.takeRetainedValue() {
-                    uuids[d.id] = CFUUIDCreateString(nil, uuid) as String
-                }
-            }
-            spaces = SpaceTopology.parse(groups: groups, displayUUIDs: uuids)
+        if let groups = spaceGroups() {
+            spaces = SpaceTopology.parse(groups: groups, displayUUIDs: Self.displayUUIDs(displays))
         }
         return SpaceTopology.targets(displays: displays, spaces: spaces)
+    }
+
+    /// The uuid of the Space a display is showing now (nil without the private API).
+    public func currentSpaceUUID(displayID: CGDirectDisplayID) -> String? {
+        guard let groups = spaceGroups() else { return nil }
+        return SpaceTopology.currentSpaces(groups: groups, displayUUIDs: Self.displayUUIDs(Self.displays()))[displayID]
     }
 
     public func currentImage(on target: DesktopTarget) -> URL? {

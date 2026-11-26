@@ -8,12 +8,16 @@ public struct DesktopTarget: Hashable, Sendable, CustomStringConvertible {
     public let spaceUUID: String?
     public let pixelWidth: Int
     public let pixelHeight: Int
+    /// WindowServer's numeric id for the Space, needed to pin a live-wallpaper window to it.
+    public let managedSpaceID: UInt64?
 
-    public init(displayID: CGDirectDisplayID, spaceUUID: String?, pixelWidth: Int, pixelHeight: Int) {
+    public init(displayID: CGDirectDisplayID, spaceUUID: String?, pixelWidth: Int, pixelHeight: Int,
+                managedSpaceID: UInt64? = nil) {
         self.displayID = displayID
         self.spaceUUID = spaceUUID
         self.pixelWidth = pixelWidth
         self.pixelHeight = pixelHeight
+        self.managedSpaceID = managedSpaceID
     }
 
     public var filter: ScreenFilter { .forPixels(width: pixelWidth, height: pixelHeight) }
@@ -27,6 +31,13 @@ public struct DesktopTarget: Hashable, Sendable, CustomStringConvertible {
 public struct SpaceRef: Hashable, Sendable {
     public let displayID: CGDirectDisplayID
     public let uuid: String
+    public let managedID: UInt64
+
+    public init(displayID: CGDirectDisplayID, uuid: String, managedID: UInt64 = 0) {
+        self.displayID = displayID
+        self.uuid = uuid
+        self.managedID = managedID
+    }
 }
 
 public struct DisplayInfo: Hashable, Sendable {
@@ -50,10 +61,25 @@ public enum SpaceTopology {
                 .keys.sorted()
             for space in spaces {
                 guard (space["type"] as? NSNumber)?.intValue == 0, let uuid = space["uuid"] as? String else { continue }
+                let managed = (space["ManagedSpaceID"] as? NSNumber)?.uint64Value ?? 0
                 for display in displays {
-                    let ref = SpaceRef(displayID: display, uuid: uuid)
+                    let ref = SpaceRef(displayID: display, uuid: uuid, managedID: managed)
                     if !result.contains(ref) { result.append(ref) }
                 }
+            }
+        }
+        return result
+    }
+
+    /// The Space each display is showing right now, by its uuid.
+    public static func currentSpaces(groups: [[String: Any]], displayUUIDs: [CGDirectDisplayID: String]) -> [CGDirectDisplayID: String] {
+        var result: [CGDirectDisplayID: String] = [:]
+        for group in groups {
+            guard let identifier = group["Display Identifier"] as? String,
+                  let current = (group["Current Space"] as? [String: Any])?["uuid"] as? String else { continue }
+            for (display, uuid) in displayUUIDs
+            where identifier == "Main" || uuid.caseInsensitiveCompare(identifier) == .orderedSame {
+                result[display] = current
             }
         }
         return result
@@ -69,7 +95,8 @@ public enum SpaceTopology {
             }
             return own.map {
                 DesktopTarget(displayID: display.id, spaceUUID: $0.uuid,
-                              pixelWidth: display.pixelWidth, pixelHeight: display.pixelHeight)
+                              pixelWidth: display.pixelWidth, pixelHeight: display.pixelHeight,
+                              managedSpaceID: $0.managedID == 0 ? nil : $0.managedID)
             }
         }
     }

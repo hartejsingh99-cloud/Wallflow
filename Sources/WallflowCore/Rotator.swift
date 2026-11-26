@@ -7,11 +7,15 @@ public final class Rotator {
     let store: ImageStore
     let setter: DesktopSetting
     let categories: () -> CategorySelection
+    /// Live desktops are owned by the live-wallpaper engine; still rotation never touches them.
+    let isLive: (DesktopTarget) -> Bool
     /// Extra random pages fetched when page 1 lacks enough unseen images (≤45 req/min allowed).
     let maxPagesPerFilter = 3
 
     public init(client: WallhavenClient, store: ImageStore, setter: DesktopSetting,
-                categories: @escaping () -> CategorySelection) {
+                categories: @escaping () -> CategorySelection,
+                isLive: @escaping (DesktopTarget) -> Bool = { _ in false }) {
+        self.isLive = isLive
         self.client = client
         self.store = store
         self.setter = setter
@@ -39,7 +43,7 @@ public final class Rotator {
     /// Returns how many desktops changed. Throws only when none did.
     @discardableResult
     public func rotate() async throws -> Int {
-        try await rotate(setter.targets())
+        try await rotate(setter.targets().filter { !isLive($0) })
     }
 
     /// Gives an image to desktops not showing one of their own — new Spaces, a newly connected
@@ -51,6 +55,7 @@ public final class Rotator {
         let prefix = store.directory.standardizedFileURL.path + "/wallhaven-"
         var seen: Set<String> = []
         let missing = setter.targets().filter { target in
+            if isLive(target) { return false }
             guard let path = setter.currentImage(on: target)?.standardizedFileURL.path,
                   path.hasPrefix(prefix) else { return true }
             return !seen.insert(path).inserted

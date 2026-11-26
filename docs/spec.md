@@ -17,3 +17,12 @@ Agreed 2026-11-26.
 6. **Fallback:** if the private calls fail on macOS 27, current-Space-only via public API.
 
 Technique reference: approach studied from MMFoundation/WallpaperMachine (GPL-3.0) `DesktopSpaceWallpaperAPI.swift`; reimplemented from the public ABI notes it cites, no code copied. Wallflow is MIT.
+
+## v2 — live wallpapers (agreed 2026-11-26)
+
+1. **Sources, in priority order:** your own videos in `~/Movies/Wallflow` (mp4/mov/m4v) → Pexels videos (free key pasted in the menu, stored in Keychain; downloads in `~/Movies/Wallflow/Pexels`, newest 15 kept) → slow pan/zoom over an already-downloaded Wallhaven still (no setup).
+2. **Per desktop:** "Live Wallpaper on This Desktop" toggles the desktop you're on. Keyed by Space UUID, persisted.
+3. **Playback:** always muted; plays only when its desktop is active, the window isn't fully covered, not Low Power Mode, and not on battery when "Pause on Battery" (default on). Never keeps the display awake.
+4. **Rotation:** live desktops get a new item on each rotation and on Next; still rotation and fill-missing skip live desktops.
+5. **Poster:** each live desktop's macOS wallpaper is set to a frame of its video (or the pan/zoom image) so Mission Control and the moment before playback match.
+6. **Technique:** borderless window at desktop level, without canJoinAllSpaces, pinned to one Space with `CGSAddWindowsToSpaces` / `CGSRemoveWindowsFromSpaces` (ManagedSpaceID from `CGSCopyManagedDisplaySpaces`). Verified on macOS 27.0.1: window ended on Space 1881 only.

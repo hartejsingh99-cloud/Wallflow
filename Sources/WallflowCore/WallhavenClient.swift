@@ -2,11 +2,23 @@ import Foundation
 
 public protocol HTTPFetching: Sendable {
     func data(from url: URL) async throws -> (Data, URLResponse)
+    func data(for request: URLRequest) async throws -> (Data, URLResponse)
+}
+
+extension HTTPFetching {
+    /// Test doubles route by URL; headers don't matter to them.
+    public func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+        try await data(from: request.url!)
+    }
 }
 
 extension URLSession: HTTPFetching {
     public func data(from url: URL) async throws -> (Data, URLResponse) {
         try await data(from: url, delegate: nil)
+    }
+
+    public func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+        try await data(for: request, delegate: nil)
     }
 }
 
