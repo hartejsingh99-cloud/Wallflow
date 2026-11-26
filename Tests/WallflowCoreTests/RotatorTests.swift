@@ -19,6 +19,7 @@ final class FakeSetter: DesktopSetting {
     var supportsAllSpaces = true
     init(_ list: [DesktopTarget]) { self.list = list }
     func targets() -> [DesktopTarget] { list }
+    func currentImage(on target: DesktopTarget) -> URL? { applied[target] }
     func set(_ file: URL, on target: DesktopTarget) async throws { applied[target] = file }
 }
 
@@ -80,6 +81,48 @@ final class RotatorTests: XCTestCase {
         XCTAssertEqual(count, 3)
         XCTAssertEqual(Set(setter.applied.values.map(\.lastPathComponent)).count, 3, "each desktop gets its own image")
         XCTAssertEqual(setter.applied[c]?.lastPathComponent, "wallhaven-c1.jpg")
+    }
+
+    func testFillMissingOnlyTouchesNewDesktops() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let fetcher = RoutingFetcher { url in
+            url.host == "wallhaven.cc" ? (searchJSON(["n1", "n2", "n3"]), 200) : (Data("jpeg".utf8), 200)
+        }
+        let store = ImageStore(directory: dir, fetcher: fetcher)
+        let setter = FakeSetter([a, b])
+        let mine = store.directory.appendingPathComponent("wallhaven-old.jpg")
+        setter.applied[a] = mine                                            // already a Wallflow image
+        setter.applied[b] = URL(fileURLWithPath: "/System/Library/Desktop Pictures/Sonoma.heic") // new desktop
+        let rotator = Rotator(client: WallhavenClient(session: fetcher), store: store,
+                              setter: setter, categories: { CategorySelection() })
+        let changed = try await rotator.fillMissing()
+        XCTAssertEqual(changed, 1)
+        XCTAssertEqual(setter.applied[a], mine, "desktops already showing a Wallflow image are left alone")
+        XCTAssertTrue(setter.applied[b]!.lastPathComponent.hasPrefix("wallhaven-n"))
+        // Nothing missing → no network at all.
+        let before = fetcher.requested.count
+        let second = try await rotator.fillMissing()
+        XCTAssertEqual(second, 0)
+        XCTAssertEqual(fetcher.requested.count, before)
+    }
+
+    func testFillMissingReplacesCopiedWallpaper() async throws {
+        // macOS seeds a new Space with the wallpaper of the Space it was created from.
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let fetcher = RoutingFetcher { url in
+            url.host == "wallhaven.cc" ? (searchJSON(["n1", "n2"]), 200) : (Data("jpeg".utf8), 200)
+        }
+        let store = ImageStore(directory: dir, fetcher: fetcher)
+        let shared = store.directory.appendingPathComponent("wallhaven-old.jpg")
+        let setter = FakeSetter([a, b])
+        setter.applied[a] = shared
+        setter.applied[b] = shared
+        let rotator = Rotator(client: WallhavenClient(session: fetcher), store: store,
+                              setter: setter, categories: { CategorySelection() })
+        let changed = try await rotator.fillMissing()
+        XCTAssertEqual(changed, 1)
+        XCTAssertEqual(setter.applied[a], shared, "first desktop keeps its image")
+        XCTAssertNotEqual(setter.applied[b], shared, "the copy gets its own")
     }
 
     func testRotateSurfacesFetchError() async {

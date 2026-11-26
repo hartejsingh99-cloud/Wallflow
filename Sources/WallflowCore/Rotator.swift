@@ -39,7 +39,26 @@ public final class Rotator {
     /// Returns how many desktops changed. Throws only when none did.
     @discardableResult
     public func rotate() async throws -> Int {
-        let targets = setter.targets()
+        try await rotate(setter.targets())
+    }
+
+    /// Gives an image to desktops not showing one of their own — new Spaces, a newly connected
+    /// screen. A desktop counts as missing when it shows a non-Wallflow image, or the same image
+    /// as an earlier desktop (macOS seeds a new Space with its parent's wallpaper).
+    /// Cheap to call often: no network when nothing is missing.
+    @discardableResult
+    public func fillMissing() async throws -> Int {
+        let prefix = store.directory.standardizedFileURL.path + "/wallhaven-"
+        var seen: Set<String> = []
+        let missing = setter.targets().filter { target in
+            guard let path = setter.currentImage(on: target)?.standardizedFileURL.path,
+                  path.hasPrefix(prefix) else { return true }
+            return !seen.insert(path).inserted
+        }
+        return try await rotate(missing)
+    }
+
+    private func rotate(_ targets: [DesktopTarget]) async throws -> Int {
         guard !targets.isEmpty else { return 0 }
         let selection = categories()
         var candidates: [ScreenFilter: [WallhavenImage]] = [:]

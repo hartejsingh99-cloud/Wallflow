@@ -7,6 +7,8 @@ public protocol DesktopSetting: AnyObject {
     @MainActor func set(_ file: URL, on target: DesktopTarget) async throws
     /// True when wallpapers can be set on Spaces that are not on screen.
     @MainActor var supportsAllSpaces: Bool { get }
+    /// The image file a target currently shows, if it is a plain image file.
+    @MainActor func currentImage(on target: DesktopTarget) -> URL?
 }
 
 public enum SetterError: Error, LocalizedError {
@@ -90,11 +92,25 @@ public final class SystemDesktopSetter: DesktopSetting {
         return SpaceTopology.targets(displays: displays, spaces: spaces)
     }
 
+    public func currentImage(on target: DesktopTarget) -> URL? {
+        if let space = target.spaceUUID, let api {
+            guard let config = api.copyPicture(target.displayID, 0, space as CFString)?.takeRetainedValue() as? [String: Any],
+                  let path = config["ImageFilePath"] as? String, !path.isEmpty else { return nil }
+            return URL(fileURLWithPath: path.hasPrefix("/") ? path : "/" + path).standardizedFileURL
+        }
+        guard let screen = screen(for: target) else { return nil }
+        return NSWorkspace.shared.desktopImageURL(for: screen)?.standardizedFileURL
+    }
+
+    private func screen(for target: DesktopTarget) -> NSScreen? {
+        NSScreen.screens.first {
+            ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == target.displayID
+        }
+    }
+
     public func set(_ file: URL, on target: DesktopTarget) async throws {
         guard let space = target.spaceUUID, let api else {
-            guard let screen = NSScreen.screens.first(where: {
-                ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == target.displayID
-            }) else { throw SetterError.displayGone(target) }
+            guard let screen = screen(for: target) else { throw SetterError.displayGone(target) }
             try NSWorkspace.shared.setDesktopImageURL(file, for: screen,
                                                       options: [.imageScaling: NSImageScaling.scaleProportionallyUpOrDown.rawValue,
                                                                 .allowClipping: true])
