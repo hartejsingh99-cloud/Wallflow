@@ -22,6 +22,17 @@ struct MenuContent: View {
             .disabled(model.isRotating)
 
         Divider()
+        Section("Live") {
+            Toggle("Live Wallpaper on This Desktop", isOn: Binding(get: { model.isCurrentDesktopLive },
+                                                                   set: { _ in model.toggleCurrentDesktopLive() }))
+                .disabled(!model.canGoLive || model.isRotating)
+            Toggle("Pause on Battery", isOn: $model.pauseOnBattery)
+            Button(model.hasPexelsKey ? "Change Pexels API Key…" : "Add Pexels API Key…") { model.setPexelsKey() }
+            Button("Open Videos Folder") { model.openVideosFolder() }
+            if model.hasPexelsKey { Text("Videos provided by Pexels") }
+        }
+
+        Divider()
         Section("Categories") {
             ForEach(WallflowCore.Category.allCases, id: \.self) { category in
                 Toggle(category.title, isOn: Binding(get: { model.isOn(category) },
