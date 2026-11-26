@@ -11,7 +11,30 @@ A macOS menu-bar app that gives **every desktop on every screen its own wallpape
 - Launch at login
 - **Live wallpapers** per desktop: your own videos, free Pexels videos, or a slow pan/zoom over a still — muted, and paused whenever nobody can see them
 
-## Build
+## Install
+
+1. Download **Wallflow-x.y.z.zip** from the [latest release](https://github.com/hartejsingh99-cloud/Wallflow/releases/latest) and unzip it.
+2. Drag **Wallflow.app** into **Applications**.
+3. First launch only — Wallflow isn't notarized by Apple (that needs a paid developer account), so macOS blocks it once:
+   - Open it, click **Done** on the warning, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to "Wallflow was blocked". Or run in Terminal:
+     ```bash
+     xattr -dr com.apple.quarantine /Applications/Wallflow.app
+     ```
+4. A photo icon appears in the menu bar. Wallflow fills every desktop right away.
+
+Works on macOS 14 or later, Apple silicon and Intel. Per-desktop wallpapers rely on private macOS functions — tested on macOS 27.
+
+## Get a Pexels API key (optional, for video wallpapers)
+
+Your own videos and the pan/zoom mode need no key. For free stock videos:
+
+1. Go to [pexels.com/api](https://www.pexels.com/api/) and sign up for a free Pexels account (or log in).
+2. Request an API key on that page — describe it as a personal wallpaper app; any website field can be this repo's URL. The key appears instantly.
+3. Copy it, then in the Wallflow menu choose **Add Pexels API Key…**, paste, and **Save**. It's stored in your Keychain.
+
+Free keys allow 200 requests/hour and 20,000/month — Wallflow uses one search per rotation, so you won't come close. Clear the field to stop using Pexels.
+
+## Build from source
 
 Requires macOS 14+ and Xcode / Swift 6.
 
@@ -20,6 +43,7 @@ Requires macOS 14+ and Xcode / Swift 6.
 open ~/Applications/Wallflow.app
 swift test                  # 35 unit tests
 swift run wallflow-probe    # lists every display/desktop target the app sees
+./scripts/release.sh 2.0.0  # universal (arm64 + x86_64) zip for a GitHub release
 ```
 
 ## How per-desktop wallpapers work
