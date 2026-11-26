@@ -16,7 +16,6 @@ final class AppModel: ObservableObject {
     @Published private(set) var launchAtLogin = false
     @Published private(set) var live: LiveDesktops
     @Published private(set) var currentSpace: String?
-    @Published private(set) var hasPexelsKey = false
     @Published var pauseOnBattery: Bool {
         didSet { defaults.set(pauseOnBattery, forKey: "pauseOnBattery"); liveController.pauseOnBattery = pauseOnBattery }
     }
@@ -27,9 +26,7 @@ final class AppModel: ObservableObject {
     private lazy var rotator = Rotator(client: WallhavenClient(), store: ImageStore(), setter: setter,
                                        categories: { [unowned self] in self.categories },
                                        isLive: { [unowned self] in $0.spaceUUID.map(self.live.contains) ?? false })
-    private lazy var liveController = LiveController(setter: setter, source: LiveSource(pexels: Keychain.pexelsKey().map {
-        PexelsClient(apiKey: $0)
-    }))
+    private lazy var liveController = LiveController(setter: setter, source: LiveSource())
     private var timer: Timer?
 
     init() {
@@ -50,7 +47,6 @@ final class AppModel: ObservableObject {
             lastError = "Per-desktop API unavailable — only the visible desktop of each screen changes"
         }
         setUpLoginItemOnFirstRun()
-        hasPexelsKey = Keychain.pexelsKey() != nil
         liveController.pauseOnBattery = pauseOnBattery
         refreshCurrentSpace()
         // A one-minute check (instead of one long timer) survives sleep and interval changes.
@@ -168,23 +164,6 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func setPexelsKey() {
-        let alert = NSAlert()
-        alert.messageText = "Pexels API Key"
-        alert.informativeText = "Get a free key at pexels.com/api. Leave empty to stop using Pexels. "
-            + "Stored in your Keychain."
-        let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
-        field.stringValue = Keychain.pexelsKey() ?? ""
-        alert.accessoryView = field
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Cancel")
-        NSApp.activate()
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
-        let key = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        Keychain.setPexelsKey(key.isEmpty ? nil : key)
-        hasPexelsKey = !key.isEmpty
-        liveController.source.pexels = key.isEmpty ? nil : PexelsClient(apiKey: key)
-    }
 
     func openVideosFolder() {
         let dir = LiveSource.defaultVideoDirectory

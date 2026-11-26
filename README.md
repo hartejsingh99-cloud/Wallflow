@@ -9,7 +9,7 @@ A macOS menu-bar app that gives **every desktop on every screen its own wallpape
 - New desktops and newly connected screens get their own image within seconds
 - Images saved to `~/Pictures/Wallpapers`, newest 200 kept (your own files there are never touched)
 - Launch at login
-- **Live wallpapers** per desktop: your own videos, free Pexels videos, or a slow pan/zoom over a still — muted, and paused whenever nobody can see them
+- **Live wallpapers** per desktop: your own videos, or a slow pan/zoom over a still — muted, and paused whenever nobody can see them
 
 ## Install
 
@@ -23,16 +23,6 @@ A macOS menu-bar app that gives **every desktop on every screen its own wallpape
 4. A photo icon appears in the menu bar. Wallflow fills every desktop right away.
 
 Works on macOS 14 or later, Apple silicon and Intel. Per-desktop wallpapers rely on private macOS functions — tested on macOS 27.
-
-## Get a Pexels API key (optional, for video wallpapers)
-
-Your own videos and the pan/zoom mode need no key. For free stock videos:
-
-1. Go to [pexels.com/api](https://www.pexels.com/api/) and sign up for a free Pexels account (or log in).
-2. Request an API key on that page — describe it as a personal wallpaper app; any website field can be this repo's URL. The key appears instantly.
-3. Copy it, then in the Wallflow menu choose **Add Pexels API Key…**, paste, and **Save**. It's stored in your Keychain.
-
-Free keys allow 200 requests/hour and 20,000/month — Wallflow uses one search per rotation, so you won't come close. Clear the field to stop using Pexels.
 
 ## Build from source
 
@@ -52,15 +42,18 @@ macOS has no public API for a desktop that isn't on screen. Wallflow loads three
 
 macOS seeds a new desktop with the wallpaper of the one it was created from, so Wallflow treats a duplicated image as missing and gives the copy its own.
 
+Wallpapers come from the free [Wallhaven API](https://wallhaven.cc/help/api) (SFW only, well under its 45 calls/minute limit); all images remain the property of their owners.
+
 Approach learned from reading [WallpaperMachine](https://github.com/MMFoundation/WallpaperMachine); no code copied.
 
 ## Live wallpapers
 
 Go to a desktop and choose **Live Wallpaper on This Desktop** in the menu. Wallflow picks, in order:
 
-1. your own videos in `~/Movies/Wallflow` (`.mp4`, `.mov`, `.m4v`)
-2. Pexels videos — add a free key from [pexels.com/api](https://www.pexels.com/api/) with **Add Pexels API Key…** (kept in your Keychain); downloads go to `~/Movies/Wallflow/Pexels`, newest 15 kept
-3. a slow pan/zoom over a downloaded Wallhaven still (works with no setup)
+1. your own videos in `~/Movies/Wallflow` (`.mp4`, `.mov`, `.m4v`) — **Open Videos Folder** in the menu
+2. a slow pan/zoom over a downloaded Wallhaven still (works with no setup)
+
+Wallflow doesn't download videos for you: stock-video sites' API terms (Pexels, for one) forbid wallpaper apps, so bring your own loops.
 
 A live wallpaper is muted and plays only while its desktop is on screen, not fully covered, not in Low Power Mode, and — with **Pause on Battery** (on by default) — not on battery. It never keeps the display awake. The desktop's real macOS wallpaper is set to a frame of the video, so Mission Control thumbnails match.
 

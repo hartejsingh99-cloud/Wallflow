@@ -27,12 +27,7 @@ struct MenuContent: View {
                                                                    set: { _ in model.toggleCurrentDesktopLive() }))
                 .disabled(!model.canGoLive || model.isRotating)
             Toggle("Pause on Battery", isOn: $model.pauseOnBattery)
-            Button(model.hasPexelsKey ? "Change Pexels API Key…" : "Add Pexels API Key…") { model.setPexelsKey() }
             Button("Open Videos Folder") { model.openVideosFolder() }
-            if model.hasPexelsKey {
-                // Pexels API terms require a visible link back to Pexels.
-                Button("Videos provided by Pexels ↗") { NSWorkspace.shared.open(URL(string: "https://www.pexels.com")!) }
-            }
         }
 
         Divider()

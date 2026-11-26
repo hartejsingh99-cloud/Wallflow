@@ -20,7 +20,8 @@ Technique reference: approach studied from MMFoundation/WallpaperMachine (GPL-3.
 
 ## v2 — live wallpapers (agreed 2026-11-26)
 
-1. **Sources, in priority order:** your own videos in `~/Movies/Wallflow` (mp4/mov/m4v) → Pexels videos (free key pasted in the menu, stored in Keychain; downloads in `~/Movies/Wallflow/Pexels`, newest 15 kept) → slow pan/zoom over an already-downloaded Wallhaven still (no setup).
+1. **Sources, in priority order:** your own videos in `~/Movies/Wallflow` (mp4/mov/m4v) → slow pan/zoom over an already-downloaded Wallhaven still (no setup).
+   - *Pexels removed in 2.0.1:* its API guidelines forbid "making Pexels content available as a wallpaper app".
 2. **Per desktop:** "Live Wallpaper on This Desktop" toggles the desktop you're on. Keyed by Space UUID, persisted.
 3. **Playback:** always muted; plays only when its desktop is active, the window isn't fully covered, not Low Power Mode, and not on battery when "Pause on Battery" (default on). Never keeps the display awake.
 4. **Rotation:** live desktops get a new item on each rotation and on Next; still rotation and fill-missing skip live desktops.

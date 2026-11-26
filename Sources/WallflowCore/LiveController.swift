@@ -69,9 +69,7 @@ public final class LiveController {
     private func assign(_ targets: [DesktopTarget]) async {
         lastError = nil
         let avoiding = Set(windows.values.map(\.item.file))
-        let widest = targets.map(\.pixelWidth).max() ?? 1920
-        let (items, error) = await source.pick(count: targets.count, minWidth: min(widest, 2560), avoiding: avoiding)
-        if let error { lastError = error.localizedDescription }
+        let items = source.pick(count: targets.count, avoiding: avoiding)
         for (target, item) in zip(targets, items) {
             guard let space = target.spaceUUID, let managed = target.managedSpaceID,
                   let screen = screen(target.displayID) else { continue }
